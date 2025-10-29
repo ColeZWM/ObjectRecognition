@@ -1,0 +1,1292 @@
+        public static Line constructLine(Pixel start, Pixel end, Bitmap bp)
+        {
+            //resolution w and h must be equal
+            double yT = end.y - start.y; double xT = end.x - start.x;
+            double slope = xT / yT;
+            if (xT > yT)
+            {
+                slope = yT / xT;
+            }
+            Pixel[] output = new Pixel[(int)Math.Sqrt(Math.Pow(xT, 2) + Math.Pow(yT, 2))];
+            double y = start.y; double x = start.x;
+            double yLast = y; double xLast = x;
+            for (int i = 0; i < output.Length; i++)
+            {
+                yLast = y;
+                xLast = x;
+                y += slope;
+                x += slope;
+
+                if (Math.Truncate(y) - y == 0)
+                {
+                    yLast = y;
+                }
+                if (Math.Truncate(x) - x == 0)
+                {
+                    xLast = x;
+                }
+                if ((int)Math.Round(xLast) > 0 && (int)Math.Round(yLast) > 0 && (int)Math.Round(xLast) < bp.Width && (int)Math.Round(yLast) < bp.Height)
+                {
+                    output[i] = new Pixel((int)Math.Round(xLast), (int)Math.Round(yLast), bp.GetPixel((int)Math.Round(xLast), (int)Math.Round(yLast)));
+                }
+            }
+            return new Line(output);
+        }
+
+               public static bool canPass(Bitmap bp, Pixel p, int threshold)
+        {
+            int nullPixels = 0;
+            //constructs box around pixel (8 by 8 defualt) horizontal scan
+            Color c;
+            int x;
+            if ((p.x - 4) < bp.Width && (p.x - 4) > 0)
+            {
+                x = p.x - 4;
+            }
+            else
+            {
+                x = p.x;
+            }
+            int y;
+            if ((p.y - 2) < bp.Height && (p.y - 2) > 0)
+            {
+                y = p.y - 2;
+            }
+            else
+            {
+                y = p.y;
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                c = bp.GetPixel(x, y);
+                if (c == Color.Empty || c == Color.FromArgb(0, 0, 0, 0))
+                {
+                    nullPixels++;
+                }
+                if ((y + 1) < bp.Height && (y + 1) > 0)
+                {
+                    if ((x + 1) < bp.Width && (x + 1) > 0)
+                    {
+                        x++;
+                    }
+                    else
+                    {
+                        x = p.x - 4; y++;
+                    }
+                }
+            }
+            //desides if null pixels are an error, or an outline of a desired object
+            if (nullPixels < threshold)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+                public static Color[] getSnapshot(Bitmap bp, int snapshotHeight, int snapshotWidth, int sensitivity, out double[] colorAvg)
+        {
+            //Gets a sample across the image
+            List<Color> outputT = new List<Color>();
+            int x = 0; int y = 0;
+            for (int i = 0; i < snapshotHeight * snapshotWidth; i++)
+            {
+                Color c = bp.GetPixel(x, y);
+                if (c != Color.FromArgb(0, 0, 0, 0))
+                {
+                    outputT.Add(c);
+                }
+                if ((y + 1) < snapshotHeight && (y + 1) < bp.Height)
+                {
+                    if ((x + 1) < snapshotWidth && (x + 1) < bp.Width)
+                    {
+                        x++;
+                    }
+                    else
+                    {
+                        x = 0; y++;
+                    }
+                }
+            }
+            Color[] output = getColorRange(sensitivity, outputT.ToArray(), 255, 255, 255, 0, 0, 0);
+
+            //Get Averages
+            double rAvg = output[0].R; double gAvg = output[0].G; double bAvg = output[0].B;
+            for (int i = 1; i < output.Length; i++)
+            {
+                rAvg /= output[i].R; gAvg /= output[i].G; bAvg /= output[i].B;
+            }
+            colorAvg = new double[] { rAvg, gAvg, bAvg };
+            return output;
+        }
+        public static Color[] getLocalSnapshot(Bitmap bp, int xTopLeft, int yTopLeft, int snapshotWidth, int snapshotHeight, int sensitivity, out double[] colorAvg)
+        {
+            int size = snapshotWidth * snapshotHeight;
+            List<Color> output = new List<Color>();
+            int x = xTopLeft; int y = yTopLeft;
+            for (int i = 0; i < snapshotHeight * snapshotWidth; i++)
+            {
+                Color c = bp.GetPixel(x, y);
+                if (c != Color.FromArgb(0, 0, 0, 0))
+                {
+                    output.Add(c);
+                }
+                if ((y + 1) < snapshotHeight && (y + 1) < bp.Height)
+                {
+                    if ((x + 1) < snapshotWidth && (x + 1) < bp.Width)
+                    {
+                        x++;
+                    }
+                    else
+                    {
+                        x = xTopLeft; y++;
+                    }
+                }
+            }
+
+            if (output != null && output.Count > 0)
+            {
+                double rAvg = output[0].R; double gAvg = output[0].G; double bAvg = output[0].B;
+                for (int i = 1; i < output.Count; i++)
+                {
+                    rAvg /= output[i].R; gAvg /= output[i].G; bAvg /= output[i].B;
+                }
+                colorAvg = new double[] { rAvg, gAvg, bAvg };
+                return output.ToArray();
+            }
+            else
+            {
+                colorAvg = new double[] { -1, -1, -1 };
+                return new Color[0];
+            }
+        }
+
+                public double[] getAverages()
+        {
+            Color cTemp;
+
+            //Quadrant 1 scan
+            List<Color> redQuad1 = new List<Color>();
+            List<Color> greenQuad1 = new List<Color>();
+            List<Color> blueQuad1 = new List<Color>();
+            List<Color> whiteQuad1 = new List<Color>();
+
+            int quadNum = 0;
+            for (int i = 0; i < quadrants[quadNum].lines.Length; i++)
+            {
+                if (quadrants[quadNum].lines[i] != null)
+                {
+                    for (int j = 0; j < quadrants[quadNum].lines[i].lineData.Length; j++)
+                    {
+                        if (quadrants[quadNum].lines[i].lineData[j] != null)
+                        {
+                            cTemp = quadrants[quadNum].lines[i].lineData[j].c; //Sets cTemp to current color
+                            if (cTemp != Color.Empty && cTemp != Color.FromArgb(0, 0, 0, 0) && !whiteQuad1.Contains(cTemp) && !redQuad1.Contains(cTemp) && !greenQuad1.Contains(cTemp) && !blueQuad1.Contains(cTemp))
+                            {
+                                if (cTemp.R >= 238 &&
+                                    cTemp.G >= 238 &&
+                                    cTemp.B >= 238)
+                                {
+                                    whiteQuad1.Add(cTemp);
+                                }
+                                else
+                                {
+
+                                    if (cTemp.R > cTemp.B &&
+                                       cTemp.R > cTemp.G)
+                                    {
+                                        redQuad1.Add(cTemp);
+                                    }
+                                    if (cTemp.G > cTemp.R &&
+                                        cTemp.G > cTemp.B)
+                                    {
+                                        greenQuad1.Add(cTemp);
+                                    }
+                                    if (cTemp.B > cTemp.R &&
+                                        cTemp.B > cTemp.G)
+                                    {
+                                        blueQuad1.Add(cTemp);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            //Quadrant 2 scan
+            List<Color> redQuad2 = new List<Color>();
+            List<Color> greenQuad2 = new List<Color>();
+            List<Color> blueQuad2 = new List<Color>();
+            List<Color> whiteQuad2 = new List<Color>();
+
+            quadNum = 1;
+            for (int i = 0; i < quadrants[quadNum].lines.Length; i++)
+            {
+                if (quadrants[quadNum].lines[i] != null)
+                {
+                    for (int j = 0; j < quadrants[quadNum].lines[i].lineData.Length; j++)
+                    {
+                        if (quadrants[quadNum].lines[i].lineData[j] != null)
+                        {
+                            cTemp = quadrants[quadNum].lines[i].lineData[j].c; //Sets cTemp to current color
+                            if (cTemp != Color.Empty && cTemp != Color.FromArgb(0, 0, 0, 0) && !whiteQuad2.Contains(cTemp) && !redQuad2.Contains(cTemp) && !greenQuad2.Contains(cTemp) && !blueQuad2.Contains(cTemp))
+                            {
+                                if (cTemp.R >= 238 &&
+                                    cTemp.G >= 238 &&
+                                    cTemp.B >= 238)
+                                {
+                                    whiteQuad2.Add(cTemp);
+                                }
+                                else
+                                {
+
+                                    if (cTemp.R > cTemp.B &&
+                                       cTemp.R > cTemp.G)
+                                    {
+                                        redQuad2.Add(cTemp);
+                                    }
+                                    if (cTemp.G > cTemp.R &&
+                                        cTemp.G > cTemp.B)
+                                    {
+                                        greenQuad2.Add(cTemp);
+                                    }
+                                    if (cTemp.B > cTemp.R &&
+                                        cTemp.B > cTemp.G)
+                                    {
+                                        blueQuad2.Add(cTemp);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            //Quadrant 3 scan
+            List<Color> redQuad3 = new List<Color>();
+            List<Color> greenQuad3 = new List<Color>();
+            List<Color> blueQuad3 = new List<Color>();
+            List<Color> whiteQuad3 = new List<Color>();
+
+            quadNum = 2;
+            for (int i = 0; i < quadrants[quadNum].lines.Length; i++)
+            {
+                if (quadrants[quadNum].lines[i] != null)
+                {
+                    for (int j = 0; j < quadrants[quadNum].lines[i].lineData.Length; j++)
+                    {
+                        if (quadrants[quadNum].lines[i].lineData[j] != null)
+                        {
+                            cTemp = quadrants[quadNum].lines[i].lineData[j].c; //Sets cTemp to current color
+                            if (cTemp != Color.Empty && cTemp != Color.FromArgb(0, 0, 0, 0) && !whiteQuad3.Contains(cTemp) && !redQuad3.Contains(cTemp) && !greenQuad3.Contains(cTemp) && !blueQuad3.Contains(cTemp))
+                            {
+                                if (cTemp.R >= 238 &&
+                                    cTemp.G >= 238 &&
+                                    cTemp.B >= 238)
+                                {
+                                    whiteQuad3.Add(cTemp);
+                                }
+                                else
+                                {
+
+                                    if (cTemp.R > cTemp.B &&
+                                       cTemp.R > cTemp.G)
+                                    {
+                                        redQuad3.Add(cTemp);
+                                    }
+                                    if (cTemp.G > cTemp.R &&
+                                        cTemp.G > cTemp.B)
+                                    {
+                                        greenQuad3.Add(cTemp);
+                                    }
+                                    if (cTemp.B > cTemp.R &&
+                                        cTemp.B > cTemp.G)
+                                    {
+                                        blueQuad3.Add(cTemp);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            //Quadrant 4 scan
+            List<Color> redQuad4 = new List<Color>();
+            List<Color> greenQuad4 = new List<Color>();
+            List<Color> blueQuad4 = new List<Color>();
+            List<Color> whiteQuad4 = new List<Color>();
+
+            quadNum = 3;
+            for (int i = 0; i < quadrants[quadNum].lines.Length; i++)
+            {
+                if (quadrants[quadNum].lines[i] != null)
+                {
+                    for (int j = 0; j < quadrants[quadNum].lines[i].lineData.Length; j++)
+                    {
+                        if (quadrants[quadNum].lines[i].lineData[j] != null)
+                        {
+                            cTemp = quadrants[quadNum].lines[i].lineData[j].c; //Sets cTemp to current color
+                            if (cTemp != Color.Empty && cTemp != Color.FromArgb(0, 0, 0, 0) && !whiteQuad4.Contains(cTemp) && !redQuad4.Contains(cTemp) && !greenQuad4.Contains(cTemp) && !blueQuad4.Contains(cTemp))
+                            {
+                                if (cTemp.R >= 238 &&//238
+                                    cTemp.G >= 238 &&//238
+                                    cTemp.B >= 238)  //238
+                                {
+                                    whiteQuad4.Add(cTemp);
+                                }
+                                else
+                                {
+
+                                    if (cTemp.R > cTemp.B &&
+                                       cTemp.R > cTemp.G)
+                                    {
+                                        redQuad4.Add(cTemp);
+                                    }
+                                    if (cTemp.G > cTemp.R &&
+                                        cTemp.G > cTemp.B)
+                                    {
+                                        greenQuad4.Add(cTemp);
+                                    }
+                                    if (cTemp.B > cTemp.R &&
+                                        cTemp.B > cTemp.G)
+                                    {
+                                        blueQuad4.Add(cTemp);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            double reductionV = 150;
+            //Quadrant 1 colors
+            double[] quad1Avg = new double[4];
+
+            quad1Avg[0] = 1;
+            quad1Avg[1] = 1;
+            quad1Avg[2] = 1;
+            quad1Avg[3] = 1;
+
+            for (int i = 0; i < whiteQuad1.Count; i++)
+            {
+                //Console.WriteLine("WHITE1: " + whiteQuad1[i]);
+                quad1Avg[0] /= (whiteQuad1[i].R / reductionV); //can be any color
+            }
+            for (int i = 0; i < redQuad1.Count; i++)
+            {
+                //Console.WriteLine("RED1: " + redQuad1[i]);
+                quad1Avg[1] /= (redQuad1[i].R / reductionV);
+            }
+            for (int i = 0; i < greenQuad1.Count; i++)
+            {
+                //Console.WriteLine("GREEN1: " + greenQuad1[i]);
+                quad1Avg[2] /= (greenQuad1[i].G / reductionV);
+            }
+            for (int i = 0; i < blueQuad1.Count; i++)
+            {
+                //Console.WriteLine("BLUE1: " + blueQuad1[i]);
+                quad1Avg[3] /= (blueQuad1[i].B / reductionV);
+            }
+
+            //Quadrant 2 colors
+            double[] quad2Avg = new double[4];
+
+            quad2Avg[0] = 1;
+            quad2Avg[1] = 1;
+            quad2Avg[2] = 1;
+            quad2Avg[3] = 1;
+
+            for (int i = 0; i < whiteQuad2.Count; i++)
+            {
+                //Console.WriteLine("WHITE2: " + whiteQuad2[i]);
+                quad2Avg[0] /= (whiteQuad2[i].R / reductionV); //can be any color
+            }
+            for (int i = 0; i < redQuad2.Count; i++)
+            {
+                //Console.WriteLine("RED2: " + redQuad2[i]);
+                quad2Avg[1] /= (redQuad2[i].R / reductionV);
+            }
+            for (int i = 0; i < greenQuad2.Count; i++)
+            {
+                //Console.WriteLine("GREEN2: " + greenQuad2[i]);
+                quad2Avg[2] /= (greenQuad2[i].G / reductionV);
+            }
+            for (int i = 0; i < blueQuad2.Count; i++)
+            {
+                //Console.WriteLine("BLUE2: " + blueQuad2[i]);
+                quad2Avg[3] /= (blueQuad2[i].B / reductionV);
+            }
+
+            //Quadrant 3 colors
+            double[] quad3Avg = new double[4];
+
+            quad3Avg[0] = 1;
+            quad3Avg[1] = 1;
+            quad3Avg[2] = 1;
+            quad3Avg[3] = 1;
+
+            for (int i = 0; i < whiteQuad3.Count; i++)
+            {
+                //Console.WriteLine("WHITE3: " + whiteQuad3[i]);
+                quad3Avg[0] /= (whiteQuad3[i].R / reductionV); //can be any color
+            }
+            for (int i = 0; i < redQuad3.Count; i++)
+            {
+                //Console.WriteLine("RED3: " + redQuad3[i]);
+                quad3Avg[1] /= (redQuad3[i].R / reductionV);
+            }
+            for (int i = 0; i < greenQuad3.Count; i++)
+            {
+                //Console.WriteLine("GREEN3: " + greenQuad3[i]);
+                quad3Avg[2] /= (greenQuad3[i].G / reductionV);
+            }
+            for (int i = 0; i < blueQuad3.Count; i++)
+            {
+                //Console.WriteLine("BLUE3: " + blueQuad3[i]);
+                quad3Avg[3] /= (blueQuad3[i].B / reductionV);
+            }
+
+            //Quadrant 4 colors
+            double[] quad4Avg = new double[4];
+
+            quad4Avg[0] = 1;
+            quad4Avg[1] = 1;
+            quad4Avg[2] = 1;
+            quad4Avg[3] = 1;
+
+            for (int i = 0; i < whiteQuad4.Count; i++)
+            {
+                //Console.WriteLine("WHITE4: " + whiteQuad4[i]);
+                quad4Avg[0] /= (whiteQuad4[i].R / reductionV); //can be any color
+            }
+            for (int i = 0; i < redQuad4.Count; i++)
+            {
+                //Console.WriteLine("RED4: " + redQuad4[i]);
+                quad4Avg[1] /= (redQuad4[i].R / reductionV);
+            }
+            for (int i = 0; i < greenQuad4.Count; i++)
+            {
+                //Console.WriteLine("GREEN4: " + greenQuad4[i]);
+                quad4Avg[2] /= (greenQuad4[i].G / reductionV);
+            }
+            for (int i = 0; i < blueQuad4.Count; i++)
+            {
+                //Console.WriteLine("BLUE4: " + blueQuad4[i]);
+                quad4Avg[3] /= (blueQuad4[i].B / reductionV);
+            }
+
+            //quadrant Averages:
+            Console.WriteLine();
+            Console.WriteLine("---QUADRANT ONE AVERAGES---");
+            Console.WriteLine("W: " + quad1Avg[0]);
+            Console.WriteLine("R: " + quad1Avg[1]);
+            Console.WriteLine("G: " + quad1Avg[2]);
+            Console.WriteLine("B: " + quad1Avg[3]);
+            redQuad1.Clear();
+            greenQuad1.Clear();
+            blueQuad1.Clear();
+            whiteQuad1.Clear();
+
+            Console.WriteLine("---QUADRANT TWO AVERAGES---");
+            Console.WriteLine("W: " + quad2Avg[0]);
+            Console.WriteLine("R: " + quad2Avg[1]);
+            Console.WriteLine("G: " + quad2Avg[2]);
+            Console.WriteLine("B: " + quad2Avg[3]);
+            redQuad2.Clear();
+            greenQuad2.Clear();
+            blueQuad2.Clear();
+            whiteQuad2.Clear();
+
+            Console.WriteLine("---QUADRANT THREE AVERAGES---");
+            Console.WriteLine("W: " + quad3Avg[0]);
+            Console.WriteLine("R: " + quad3Avg[1]);
+            Console.WriteLine("G: " + quad3Avg[2]);
+            Console.WriteLine("B: " + quad3Avg[3]);
+            redQuad3.Clear();
+            greenQuad3.Clear();
+            blueQuad3.Clear();
+            whiteQuad3.Clear();
+
+            Console.WriteLine("---QUADRANT FOUR AVERAGES---");
+            Console.WriteLine("W: " + quad4Avg[0]);
+            Console.WriteLine("R: " + quad4Avg[1]);
+            Console.WriteLine("G: " + quad4Avg[2]);
+            Console.WriteLine("B: " + quad4Avg[3]);
+            redQuad4.Clear();
+            greenQuad4.Clear();
+            blueQuad4.Clear();
+            whiteQuad4.Clear();
+
+            return new double[] { quad1Avg[0], quad1Avg[1], quad1Avg[2], quad1Avg[3],
+                                  quad2Avg[0], quad2Avg[1], quad2Avg[2], quad2Avg[3],
+                                  quad3Avg[0], quad3Avg[1], quad3Avg[2], quad3Avg[3],
+                                  quad4Avg[0], quad4Avg[1], quad4Avg[2], quad4Avg[3]
+            };
+        }
+
+                //Image Info
+        private Bitmap bp;
+        private int w; private int h;
+        public Quadrant[] quadrants;
+
+        //Scan Settings
+        private static int sensitivity = 2;
+        private static double reductionV = 150;
+        private static int whiteThreshold = 238;
+        public Scanner(Bitmap bp, bool isContext,bool writeOutToTxT)
+        {
+            //Image Info Static
+            this.bp = bp;
+            w = this.bp.Width;
+            h = this.bp.Height;
+
+            //Dynamic Image Info 
+            quadrants = scanQuadrants();
+            if (w > h)
+            {
+                this.bp.SetResolution(w, w);
+            }
+            else
+            {
+                this.bp.SetResolution(h, h);
+            }
+        }
+
+        private double[] q1Counters = new double[4];
+        private double[] q2Counters = new double[4];
+        private double[] q3Counters = new double[4];
+        private double[] q4Counters = new double[4];
+
+        public double[] getAverages()
+        {
+                //Quadrant 1 colors
+                double totalColors = q1Counters[0] + q1Counters[1] + q1Counters[2] + q1Counters[3];
+                double[] quad1Avg = new double[4];
+            
+                quad1Avg[0] = q1Counters[0] / totalColors;
+                quad1Avg[1] = q1Counters[1] / totalColors;
+                quad1Avg[2] = q1Counters[2] / totalColors;
+                quad1Avg[3] = q1Counters[3] / totalColors;
+
+                //Quadrant 2 colors
+                totalColors = q2Counters[0] + q2Counters[1] + q2Counters[2] + q2Counters[3];
+                double[] quad2Avg = new double[4];
+
+                quad2Avg[0] = q2Counters[0] / totalColors;
+                quad2Avg[1] = q2Counters[1] / totalColors;
+                quad2Avg[2] = q2Counters[2] / totalColors;
+                quad2Avg[3] = q2Counters[3] / totalColors;
+
+                //Quadrant 3 colors
+                totalColors = q3Counters[0] + q3Counters[1] + q3Counters[2] + q3Counters[3];
+                double[] quad3Avg = new double[4];
+
+                quad3Avg[0] = q3Counters[0] / totalColors;
+                quad3Avg[1] = q3Counters[1] / totalColors;
+                quad3Avg[2] = q3Counters[2] / totalColors;
+                quad3Avg[3] = q3Counters[3] / totalColors;
+
+                //Quadrant 4 colors
+                totalColors = q4Counters[0] + q4Counters[1] + q4Counters[2] + q4Counters[3];
+                double[] quad4Avg = new double[4];
+
+                quad4Avg[0] = q4Counters[0] / totalColors;
+                quad4Avg[1] = q4Counters[1] / totalColors;
+                quad4Avg[2] = q4Counters[2] / totalColors;
+                quad4Avg[3] = q4Counters[3] / totalColors;
+
+                //quadrant Averages:
+                Console.WriteLine("---QUADRANT ONE AVERAGES---");
+                Console.WriteLine("W: " + quad1Avg[0]);
+                Console.WriteLine("R: " + quad1Avg[1]);
+                Console.WriteLine("G: " + quad1Avg[2]);
+                Console.WriteLine("B: " + quad1Avg[3]);
+
+                Console.WriteLine("---QUADRANT TWO AVERAGES---");
+                Console.WriteLine("W: " + quad2Avg[0]);
+                Console.WriteLine("R: " + quad2Avg[1]);
+                Console.WriteLine("G: " + quad2Avg[2]);
+                Console.WriteLine("B: " + quad2Avg[3]);
+
+                Console.WriteLine("---QUADRANT THREE AVERAGES---");
+                Console.WriteLine("W: " + quad3Avg[0]);
+                Console.WriteLine("R: " + quad3Avg[1]);
+                Console.WriteLine("G: " + quad3Avg[2]);
+                Console.WriteLine("B: " + quad3Avg[3]);
+
+                Console.WriteLine("---QUADRANT FOUR AVERAGES---");
+                Console.WriteLine("W: " + quad4Avg[0]);
+                Console.WriteLine("R: " + quad4Avg[1]);
+                Console.WriteLine("G: " + quad4Avg[2]);
+                Console.WriteLine("B: " + quad4Avg[3]);
+
+                return new double[] { quad1Avg[0], quad1Avg[1], quad1Avg[2], quad1Avg[3],
+                                  quad2Avg[0], quad2Avg[1], quad2Avg[2], quad2Avg[3],
+                                  quad3Avg[0], quad3Avg[1], quad3Avg[2], quad3Avg[3],
+                                  quad4Avg[0], quad4Avg[1], quad4Avg[2], quad4Avg[3]
+            };
+        }
+        private void sortColor(Color c, int quadNum)
+        {
+            double whiteCounter = 0;
+            double redCounter = 0;
+            double greenCounter = 0;
+            double blueCounter = 0;
+
+            if (c.R > whiteThreshold && c.G > whiteThreshold && c.B > whiteThreshold)
+            {
+                whiteCounter++;
+            }
+            else
+            {
+                if(c.R > c.G && c.R > c.B)
+                {
+                    redCounter++;
+                }
+                if(c.G > c.R && c.G > c.B)
+                {
+                    greenCounter++;
+                }
+                if(c.B > c.R && c.B > c.G)
+                {
+                    blueCounter++;
+                }
+            }
+
+            if (quadNum == 1)
+            {
+                q1Counters[0] += whiteCounter;
+                q1Counters[1] += redCounter;
+                q1Counters[2] += greenCounter;
+                q1Counters[3] += blueCounter;
+            }
+            else if (quadNum == 2)
+            {
+                q2Counters[0] += whiteCounter;
+                q2Counters[1] += redCounter;
+                q2Counters[2] += greenCounter;
+                q2Counters[3] += blueCounter;
+            }
+            else if (quadNum == 3)
+            {
+                q3Counters[0] += whiteCounter;
+                q3Counters[1] += redCounter;
+                q3Counters[2] += greenCounter;
+                q3Counters[3] += blueCounter;
+            }
+            else if (quadNum == 4)
+            {
+                q4Counters[0] += whiteCounter;
+                q4Counters[1] += redCounter;
+                q4Counters[2] += greenCounter;
+                q4Counters[3] += blueCounter;
+            }
+            else
+            {
+                //Null Value or (0,0,0,0)
+            }
+        }
+        private Quadrant[] scanQuadrants()
+        {
+            Quadrant[] quadrants = new Quadrant[4];
+            //Quadrant 1
+            Line[] lines = new Line[(h/2)+1];
+            Pixel[] pixels = new Pixel[(w/2)+1];
+            for (int i = 0; i < h / 2; i++)
+            {
+                for(int j = w/2; j < w; j++)
+                {
+                    pixels[j-(w/2)] = new Pixel(j, i, bp.GetPixel(j, i));
+                }
+                lines[i] = new Line(pixels);
+                if (lines[i] != null)
+                {
+                    for (int j = 0; j < lines[i].lineData.Length; j++)
+                    {
+                        if (lines[i].lineData[j] != null)
+                        {
+                            sortColor(lines[i].lineData[j].c, 1);
+                        }
+                    }
+                }
+                pixels = new Pixel[(w / 2) + 1];
+            }
+            quadrants[0] = new Quadrant(lines);
+            lines = new Line[(h / 2)+1];
+            Console.WriteLine("Quadrant1_Scanned ");
+            Console.WriteLine();
+            //Quadrant 2
+            for (int i = 0; i < h/2; i++)
+            {
+                for(int j = 0; j < w / 2; j++)
+                {
+                    pixels[j] = new Pixel(j, i, bp.GetPixel(j, i));
+                }
+                lines[i] = new Line(pixels);
+                lines[i] = ScanUtil.getVariations(lines[i], sensitivity);
+                if (lines[i] != null)
+                {
+                    for (int j = 0; j < lines[i].lineData.Length; j++)
+                    {
+                        if (lines[i].lineData[j] != null)
+                        {
+                            sortColor(lines[i].lineData[j].c, 2);
+                        }
+                    }
+                }
+                pixels = new Pixel[(w / 2)+1];
+            }
+            quadrants[1] = new Quadrant(lines);
+            lines = new Line[(h / 2) + 1];
+            Console.WriteLine("Quadrant2_Scanned ");
+            Console.WriteLine();
+            //Quadrant 3
+            for (int i = h/2; i < h; i++)
+            {
+                for (int j = 0; j < w / 2; j++)
+                {
+                    pixels[j] = new Pixel(j, i, bp.GetPixel(j, i));
+                }
+                lines[i-(h/2)] = new Line(pixels);
+                lines[i-(h/2)] = ScanUtil.getVariations(lines[i-(h/2)], sensitivity);
+                if (lines[i-(h/2)] != null)
+                {
+                    for (int j = 0; j < lines[i-(h/2)].lineData.Length; j++)
+                    {
+                        if (lines[i - (h / 2)].lineData[j] != null)
+                        {
+                            sortColor(lines[i - (h / 2)].lineData[j].c, 3);
+                        }
+                    }
+                }
+                pixels = new Pixel[(w / 2) + 1];
+            }
+            quadrants[2] = new Quadrant(lines);
+            lines = new Line[(h / 2) + 1];
+            Console.WriteLine("Quadrant3_Scanned ");
+            Console.WriteLine();
+            //Quadrant 4
+            for (int i = h / 2; i < h; i++)
+            {
+                for (int j = w/2; j < w; j++)
+                {
+                    pixels[j-(w/2)] = new Pixel(j, i, bp.GetPixel(j, i));
+                }
+                lines[i - (h / 2)] = new Line(pixels);
+                lines[i - (h/2)] = ScanUtil.getVariations(lines[i-(h/2)], sensitivity);
+                if (lines[i-(h/2)] != null)
+                {
+                    for (int j = 0; j < lines[i - (h / 2)].lineData.Length; j++)
+                    {
+                        if (lines[i - (h / 2)].lineData[j] != null)
+                        {
+                            sortColor(lines[i - (h / 2)].lineData[j].c, 4);
+                        }
+                    }
+                }
+                pixels = new Pixel[(w / 2) + 1];
+            }
+            quadrants[3] = new Quadrant(lines);
+            lines = new Line[(h / 2) + 1];
+            Console.WriteLine("Quadrant4_Scanned ");
+            Console.WriteLine();
+            return quadrants;
+        }
+        public static void setSensitivity(int sens)
+        {
+            sensitivity = sens;
+        }
+        public static int getSensitivity() { return sensitivity; }
+
+        public static void setReductionValue(double rVal)
+        {
+            reductionV = rVal;
+        }
+        public static double getReductionValue() {  return reductionV; }
+
+        public static void setWhiteThreshold(int wThreshold)
+        {
+            whiteThreshold = wThreshold;
+        }
+        public static int getWhiteThreshold() {  return whiteThreshold; }
+    }
+
+            private static bool inRange(int r, int g, int b, int maxR, int maxG, int maxB, int minR, int minG, int minB)
+        {
+            if (r <= 255 && r <= maxR && r >= minR && r >= 0 && g <= maxG && g >= minG && g <= 255 && g >= 0 && b <= 255 && b >= 0 && b <= maxB && b >= minB)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        public static Color[] getColorRange(int sensitivity, Color[] initialColors, int maxR, int maxG, int maxB, int minR, int minG, int minB)
+        {
+            int len = initialColors.Length;
+            //Console.WriteLine(len);
+            List<Color> output = initialColors.ToList();
+            Color c = initialColors[0];
+            output.Add(c);
+
+            int r;
+            int g;
+            int b;
+
+            for (int i = 0; i < len; i++)
+            {
+                c = initialColors[i];
+
+                for (int k = 1; k < sensitivity + 1; k++)
+                {
+                    r = c.R - k;
+                    g = c.G - k;
+                    b = c.B - k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R + k;
+                    g = c.G + k;
+                    b = c.B + k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R;
+                    g = c.G + k;
+                    b = c.B + k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R;
+                    g = c.G - k;
+                    b = c.B - k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R + k;
+                    g = c.G + k;
+                    b = c.B;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R - k;
+                    g = c.G - k;
+                    b = c.B;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R;
+                    g = c.G;
+                    b = c.B + k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R;
+                    g = c.G;
+                    b = c.B - k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R;
+                    g = c.G + k;
+                    b = c.B;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R;
+                    g = c.G - k;
+                    b = c.B;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R + k;
+                    g = c.G;
+                    b = c.B;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R - k;
+                    g = c.G;
+                    b = c.B;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R + k;
+                    g = c.G;
+                    b = c.B + k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+
+                    r = c.R - k;
+                    g = c.G;
+                    b = c.B - k;
+
+                    if (inRange(r, g, b, maxR, maxG, maxB, minR, minG, minB))
+                    {
+                        output.Add(Color.FromArgb(r, g, b));
+                    }
+                }
+            }
+            return output.ToArray();
+        }
+        public static Line getVariations(Line l, int sensitivity) {
+            List<Pixel> outputL = new List<Pixel>();
+            if (l != null)
+            {
+                for (int i = 0; i < l.lineData.Length; i++)
+                {
+                    if (l.lineData[i] != null)
+                    {
+                        outputL.Add(l.lineData[i]);
+                        Color[] range = getColorRange(sensitivity, new Color[] { l.lineData[i].c }, 255, 255, 255, 0, 0, 0);
+                        for (int j = 0; j < range.Length; j++)
+                        {
+                            outputL.Add(new Pixel(l.lineData[i].x, l.lineData[i].y, range[j]));
+                        }
+                    }
+                }
+            }
+            return new Line(outputL.ToArray());
+        }
+        public static bool[] getPrimaryColor(double[] quadrantAverages, out int index)
+        {
+            //primary as in most common, not red, green, and blue
+            index = -1;
+            double[] totalMainAverage = new double[4];
+
+            //white
+            totalMainAverage[0] += quadrantAverages[0];
+            totalMainAverage[0] += quadrantAverages[4];
+            totalMainAverage[0] += quadrantAverages[8];
+            totalMainAverage[0] += quadrantAverages[12];
+
+            //red
+            totalMainAverage[1] += quadrantAverages[1];
+            totalMainAverage[1] += quadrantAverages[5];
+            totalMainAverage[1] += quadrantAverages[9];
+            totalMainAverage[1] += quadrantAverages[13];
+
+            //green
+            totalMainAverage[2] += quadrantAverages[2];
+            totalMainAverage[2] += quadrantAverages[6];
+            totalMainAverage[2] += quadrantAverages[10];
+            totalMainAverage[2] += quadrantAverages[14];
+
+            //blue
+            totalMainAverage[3] += quadrantAverages[3];
+            totalMainAverage[3] += quadrantAverages[7];
+            totalMainAverage[3] += quadrantAverages[11];
+            totalMainAverage[3] += quadrantAverages[15];
+
+            bool whitePrimaryM = false;
+            bool redPrimaryM = false;
+            bool greenPrimaryM = false;
+            bool bluePrimaryM = false;
+
+            if (totalMainAverage[0] > totalMainAverage[1] && totalMainAverage[0] > totalMainAverage[2] && totalMainAverage[0] > totalMainAverage[3])
+            {
+                index = 0;
+                whitePrimaryM = true;
+                redPrimaryM = false;
+                greenPrimaryM = false;
+                bluePrimaryM = false;
+            }
+            if (totalMainAverage[1] > totalMainAverage[0] && totalMainAverage[1] > totalMainAverage[2] && totalMainAverage[1] > totalMainAverage[3])
+            {
+                index = 1;
+                whitePrimaryM = false;
+                redPrimaryM = true;
+                greenPrimaryM = false;
+                bluePrimaryM = false;
+            }
+            if (totalMainAverage[2] > totalMainAverage[1] && totalMainAverage[2] > totalMainAverage[0] && totalMainAverage[2] > totalMainAverage[3])
+            {
+                index = 2;
+                whitePrimaryM = false;
+                redPrimaryM = false;
+                greenPrimaryM = true;
+                bluePrimaryM = false;
+            }
+            if (totalMainAverage[3] > totalMainAverage[0] && totalMainAverage[3] > totalMainAverage[1] && totalMainAverage[3] > totalMainAverage[2])
+            {
+                index = 3;
+                whitePrimaryM = false;
+                redPrimaryM = false;
+                greenPrimaryM = false;
+                bluePrimaryM = true;
+            }
+
+            return new bool[] {
+                whitePrimaryM, redPrimaryM, greenPrimaryM, bluePrimaryM}
+            ;
+        }
+        public static bool[] getHighestValueInColor(Color c, out int index)
+        {
+            bool[] primaryColorsTemp = new bool[4];
+            index = -1;
+            int r = c.R;
+            int g = c.G;
+            int b = c.B;
+
+            if (r > 238 && g > 238 && b > 238)
+            {
+                index = 0;
+                primaryColorsTemp[0] = true;
+                primaryColorsTemp[1] = false;
+                primaryColorsTemp[2] = false;
+                primaryColorsTemp[3] = false;
+            }
+
+            if (r > g && r > b)
+            {
+                index = 1;
+                primaryColorsTemp[0] = false;
+                primaryColorsTemp[1] = true;
+                primaryColorsTemp[2] = false;
+                primaryColorsTemp[3] = false;
+            }
+
+            if (g > r && g > b)
+            {
+                index = 2;
+                primaryColorsTemp[0] = false;
+                primaryColorsTemp[1] = false;
+                primaryColorsTemp[2] = true;
+                primaryColorsTemp[3] = false;
+            }
+
+            if (b > g && b > r)
+            {
+                index = 3;
+                primaryColorsTemp[0] = false;
+                primaryColorsTemp[1] = false;
+                primaryColorsTemp[2] = false;
+                primaryColorsTemp[3] = true;
+            }
+            return primaryColorsTemp;
+        }
+    }
+
+                //generate ID of Color
+            double max = 255;
+            double fraction = max / 20;
+            double v;
+            string constructSingleID(string iDSegment, int i)
+            {
+                if (!iDSegment.Contains("t"))
+                {
+                    if (v <= max && v > (fraction * 19))
+                    {
+                        iDSegment += 'a';
+                        max = (fraction * 19);
+                        fraction = max/20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 19) && v > (fraction * 18))
+                    {
+                        iDSegment += 'b';
+                        max = (fraction * 18);
+                        fraction = max/20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 18) && v > (fraction * 17))
+                    {
+                        iDSegment += 'c';
+                        max = (fraction * 17);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 17) && v > (fraction * 16))
+                    {
+                        iDSegment += 'd';
+                        max = (fraction * 16);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 16) && v > (fraction * 15))
+                    {
+                        iDSegment += 'e';
+                        max = (fraction * 15);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 14) && v > (fraction * 14))
+                    {
+                        iDSegment += 'f';
+                        max = (fraction * 14);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 14) && v > (fraction * 13))
+                    {
+                        iDSegment += 'g';
+                        max = (fraction * 13);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 13) && v > (fraction * 12))
+                    {
+                        iDSegment += 'h';
+                        max = (fraction * 12);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 12) && v > (fraction * 11))
+                    {
+                        iDSegment += 'i';
+                        max = (fraction * 11);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 11) && v > (fraction * 10))
+                    {
+                        iDSegment += 'j';
+                        max = (fraction * 10);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 10) && v > (fraction * 9))
+                    {
+                        iDSegment += 'k';
+                        max = (fraction * 9);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 9) && v > (fraction * 8))
+                    {
+                        iDSegment += 'l';
+                        max = (fraction * 8);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 8) && v > (fraction * 7))
+                    {
+                        iDSegment += 'm';
+                        max = (fraction * 7);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 7) && v > (fraction * 6))
+                    {
+                        iDSegment += 'n';
+                        max = (fraction * 6);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 6) && v > (fraction * 5))
+                    {
+                        iDSegment += 'o';
+                        max = (fraction * 5);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 5) && v > (fraction * 4))
+                    {
+                        iDSegment += 'p';
+                        max = (fraction * 4);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 4) && v > (fraction * 3))
+                    {
+                        iDSegment += 'q';
+                        max = (fraction * 3);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 3) && v > (fraction * 2))
+                    {
+                        iDSegment += 'r';
+                        max = (fraction * 2);
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= (fraction * 2) && v > fraction)
+                    {
+                        iDSegment += 's';
+                        max = fraction;
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                    if (v <= fraction && v >= 0)
+                    {
+                        iDSegment += 't';
+                        max = 0;
+                        fraction = max / 20;
+                        i++;
+                        constructSingleID(iDSegment, i);
+                    }
+                }
+                max = 255;
+                fraction = max / 20;
+                return iDSegment;
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                v = rgb[i];
+                fraction = max / 20;
+                iD += constructSingleID("", 0);
+            }

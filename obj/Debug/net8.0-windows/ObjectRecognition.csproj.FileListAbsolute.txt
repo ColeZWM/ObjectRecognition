@@ -1,0 +1,60 @@
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.exe
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.deps.json
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.runtimeconfig.json
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.pdb
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\Emgu.CV.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\Emgu.CV.Bitmap.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\Emgu.CV.UI.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\Microsoft.Win32.SystemEvents.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\System.Drawing.Common.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\System.Private.Windows.Core.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\System.IO.Pipelines.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\System.Text.Encodings.Web.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\System.Text.Json.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\runtimes\win\lib\net8.0\Microsoft.Win32.SystemEvents.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\runtimes\browser\lib\net8.0\System.Text.Encodings.Web.dll
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.csproj.AssemblyReference.cache
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.GeneratedMSBuildEditorConfig.editorconfig
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.AssemblyInfoInputs.cache
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.AssemblyInfo.cs
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.csproj.CoreCompileInputs.cache
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.csproj.CopyComplete
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.dll
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\refint\ObjectRecognition.dll
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.pdb
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.genruntimeconfig.cache
+D:\VSPrograms\ObjectRecognition\obj\Debug\net8.0-windows\ref\ObjectRecognition.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.exe
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.deps.json
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.runtimeconfig.json
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\ObjectRecognition.pdb
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\Emgu.CV.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\Emgu.CV.Bitmap.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\Emgu.CV.UI.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\Microsoft.Win32.SystemEvents.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\System.Drawing.Common.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\System.Private.Windows.Core.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\System.IO.Pipelines.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\System.Text.Encodings.Web.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\System.Text.Json.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\runtimes\win\lib\net8.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\bin\Debug\net8.0-windows\runtimes\browser\lib\net8.0\System.Text.Encodings.Web.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.csproj.AssemblyReference.cache
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.AssemblyInfoInputs.cache
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.AssemblyInfo.cs
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.csproj.CoreCompileInputs.cache
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRe.5B36AE59.Up2Date
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\refint\ObjectRecognition.dll
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.pdb
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ObjectRecognition.genruntimeconfig.cache
+C:\Users\gilcr\OneDrive\Desktop\ObjectRecognition\obj\Debug\net8.0-windows\ref\ObjectRecognition.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\UI objrec.deps.json
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\UI objrec.runtimeconfig.json
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\UI objrec.exe
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\UI objrec.dll
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\UI objrec.pdb
+D:\VSPrograms\ObjectRecognition\bin\Debug\net8.0-windows\MathNet.Numerics.dll
